@@ -339,7 +339,15 @@ namespace Netch.Forms
                     return;
 
                 if (interactive)
-                    MessageBox.Show(this, string.Join("\n\n", results.Select(result => result.Detail)), i18N.Translate("Proxy Core Updates"));
+                {
+                    var updates = results.Select(result => result.Pending).OfType<CoreUpdates.Update>().ToArray();
+                    var details = string.Join("\n\n", results.Select(result => result.Detail));
+                    if (updates.Length == 0)
+                        MessageBox.Show(this, details, i18N.Translate("Proxy Core Updates"));
+                    else if (MessageBox.Show(this, details + "\n\n" + i18N.Translate("Download and install available core updates? Acceleration will briefly stop."),
+                        i18N.Translate("Proxy Core Updates"), MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes)
+                        await InstallCoreUpdatesAsync(updates);
+                }
                 else if (IsWaiting() && results.Any(result => result.UpdateAvailable))
                     StatusText(i18N.Translate("Proxy core updates are available. See the Help menu."));
             }
@@ -347,6 +355,42 @@ namespace Netch.Forms
             {
                 CheckForUpdatesToolStripMenuItem.Enabled = true;
             }
+        }
+
+        private async Task InstallCoreUpdatesAsync(CoreUpdates.Update[] updates)
+        {
+            if (State != State.Started && !IsWaiting())
+            {
+                MessageBox.Show(this, i18N.Translate("Wait for acceleration to finish starting or stopping."), i18N.Translate("Proxy Core Updates"));
+                return;
+            }
+
+            var resume = State == State.Started;
+            var stopped = false;
+            Enabled = false;
+            try
+            {
+                StatusText(i18N.Translate("Downloading core updates…"));
+                using var prepared = await CoreUpdates.PrepareAsync(updates);
+                await StopAsync();
+                stopped = true;
+                prepared.Install();
+                MessageBox.Show(this, i18N.Translate("Proxy cores updated."), i18N.Translate("Proxy Core Updates"));
+            }
+            catch (Exception error)
+            {
+                Log.Warning(error, "Core installation failed");
+                MessageBox.Show(this, i18N.Translate("Core update failed.") + "\n" + error.Message,
+                    i18N.Translate("Proxy Core Updates"), MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+            finally
+            {
+                Enabled = true;
+                StatusText();
+            }
+
+            if (resume && stopped)
+                await StartCoreAsync();
         }
 
         private void OpenDirectoryToolStripMenuItem_Click(object sender, EventArgs e)

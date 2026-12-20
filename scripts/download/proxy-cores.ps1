@@ -9,8 +9,8 @@ $cores = @(
         Executable = 'xray.exe'
     },
     @{
-        Url = 'https://github.com/SagerNet/sing-box/releases/download/v1.14.4/sing-box-1.14.4-windows-amd64.zip'
-        Hash = '99185d75d314a07dbba4a130c8ad986cbeb629a07927975636b341ca61f991df'
+        Url = 'https://github.com/SagerNet/sing-box/releases/download/v1.14.10/sing-box-1.14.10-windows-amd64.zip'
+        Hash = 'd7511909646e200c4e37ca518755d9c111d890eb41db7314e88c92c5f8005a77'
         Executable = 'sing-box.exe'
     }
 )
